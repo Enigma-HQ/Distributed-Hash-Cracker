@@ -1,4 +1,7 @@
-package org.example;
+package common;
+
+import contracts.SearchEngine;
+import engine.SearchEngineImpl;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;

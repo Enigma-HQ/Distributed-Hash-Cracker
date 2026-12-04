@@ -1,4 +1,7 @@
-package org.example;
+package engine;
+
+import common.HashUtil;
+import contracts.SearchEngine;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

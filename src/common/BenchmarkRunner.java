@@ -1,4 +1,7 @@
-package org.example;
+package common;
+
+import contracts.SearchEngine;
+import engine.SearchEngineImpl;
 
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;

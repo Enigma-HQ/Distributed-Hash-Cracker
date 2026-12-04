@@ -1,8 +1,8 @@
-package org.example;
+package common;
 
 public class HashUtil {
 
-    static String indexToString(long index, String charset, int length) {
+    public static String indexToString(long index, String charset, int length) {
         int base = charset.length();
 
         long totalSpace = safePow(base, length);
@@ -38,7 +38,7 @@ public class HashUtil {
     }
 
 
-    static String bytesToHex(byte[] bytes) {
+    public static String bytesToHex(byte[] bytes) {
         final char[] HEX = "0123456789abcdef".toCharArray();
         char[] out = new char[bytes.length * 2];
 
