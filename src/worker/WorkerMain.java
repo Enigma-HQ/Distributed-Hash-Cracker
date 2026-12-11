@@ -1,7 +1,6 @@
 package worker;
 
-import engine.SearchEngine;
-import engine.StubSearchEngine;
+import engine.SearchEngineImpl;
 
 /**
  * Entry point for a worker process.
@@ -24,7 +23,7 @@ public class WorkerMain {
         String workerId = args[2];
         int cores = Integer.parseInt(args[3]);
 
-        SearchEngine engine = new StubSearchEngine(); // TODO: replace with Person 1's real implementation
+        contracts.SearchEngine engine = new SearchEngineImpl();
         WorkerClient client = new WorkerClientImpl(engine, cores);
 
         client.connect(coordinatorIp, port, workerId, cores);
