@@ -1,7 +1,7 @@
 package worker;
 
 import common.Protocol;
-import engine.SearchEngine;
+import contracts.SearchEngine;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -82,7 +82,13 @@ public class WorkerClientImpl implements WorkerClient {
         try {
             String line;
             while (running && (line = in.readLine()) != null) {
-                handleLine(line);
+                try {
+                    handleLine(line);
+                } catch (RuntimeException e) {
+                    // A malformed/unexpected line must not kill the read loop.
+                    System.err.println("[" + workerId + "] bad message '"
+                            + line + "': " + e);
+                }
             }
         } catch (IOException e) {
             // Coordinator closed the connection, network dropped, etc.
@@ -101,11 +107,16 @@ public class WorkerClientImpl implements WorkerClient {
         String type = tokens[0];
 
         switch (type) {
+            case Protocol.REGISTERED -> {
+                System.out.println("[" + workerId + "] registered with coordinator");
+            }
             case Protocol.JOB -> {
                 // JOB <targetHash> <charset> <length>
                 this.targetHash = tokens[1];
                 this.charset = tokens[2];
                 this.length = Integer.parseInt(tokens[3]);
+                System.out.println("[" + workerId + "] job received: length="
+                        + length + ", charset size=" + charset.length());
             }
             case Protocol.CHUNK -> {
                 // CHUNK <start> <end>
@@ -117,12 +128,16 @@ public class WorkerClientImpl implements WorkerClient {
                 // Flip the flag; whatever search() is running notices on its
                 // next periodic check and returns promptly.
                 abortFlag.set(true);
+                System.out.println("[" + workerId + "] abort received — stopping");
             }
             default -> {
-                // Unrecognized message (e.g. something only Person 5 sends
-                // back down, or a future message type). Ignore rather than
-                // crash the loop on a forward-compatible message.
-                System.err.println("[" + workerId + "] ignoring unknown message: " + line);
+                if (type.startsWith("REJECTED")) {
+                    System.err.println("[" + workerId + "] coordinator rejected: " + line);
+                } else {
+                    // Forward-compatible: ignore unknown types rather than
+                    // crash the loop.
+                    System.err.println("[" + workerId + "] ignoring unknown message: " + line);
+                }
             }
         }
     }
