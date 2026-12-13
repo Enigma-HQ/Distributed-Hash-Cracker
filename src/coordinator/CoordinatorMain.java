@@ -5,6 +5,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Entry point for the coordinator.
@@ -15,6 +16,7 @@ import java.util.concurrent.Executors;
 public class CoordinatorMain {
 
     private static final long DEFAULT_INITIAL_CHUNK_SIZE = 100_000L;
+    private static final long HEARTBEAT_TIMEOUT_MS = 5_000L;
 
     public static void main(String[] args) {
 
@@ -36,10 +38,35 @@ public class CoordinatorMain {
         WorkerRegistry registry = new WorkerRegistry();
         SearchSession session = new SearchSession(
                 targetHash, charset, length, initialChunkSize);
+        HeartbeatMonitor heartbeatMonitor = new HeartbeatMonitor.Impl();
+
+        heartbeatMonitor.start(HEARTBEAT_TIMEOUT_MS, workerId -> {
+            ClientHandler handler = registry.remove(workerId);
+            if (handler != null) {
+                System.out.println("Worker timed out: " + workerId);
+                handler.close();
+            }
+            session.requeueWorker(workerId);
+        });
 
         ExecutorService pool = Executors.newCachedThreadPool();
+        AtomicBoolean shuttingDown = new AtomicBoolean(false);
 
         try (ServerSocket serverSocket = new ServerSocket(port)) {
+
+            // Called once when a match is found or the keyspace is exhausted:
+            // tell every worker to stop, then break the accept loop so the
+            // process can exit on its own.
+            Runnable onFinished = () -> {
+                if (shuttingDown.compareAndSet(false, true)) {
+                    registry.broadcastAbort();
+                    try {
+                        serverSocket.close();
+                    } catch (IOException ignored) {
+                        // best-effort close to unblock accept()
+                    }
+                }
+            };
 
             System.out.println("Coordinator listening on port " + port);
             System.out.println("Target hash: " + targetHash);
@@ -51,13 +78,20 @@ public class CoordinatorMain {
                 Socket workerSocket = serverSocket.accept();
                 System.out.println("Worker connected: "
                         + workerSocket.getRemoteSocketAddress());
-                pool.execute(new ClientHandler(workerSocket, registry, session));
+                pool.execute(new ClientHandler(
+                        workerSocket, registry, session, heartbeatMonitor,
+                        onFinished));
             }
 
         } catch (IOException e) {
-            e.printStackTrace();
+            // Closing the ServerSocket to end the loop raises an
+            // IOException; that is expected during normal shutdown.
+            if (!shuttingDown.get()) {
+                e.printStackTrace();
+            }
         } finally {
-            pool.shutdown();
+            heartbeatMonitor.stop();
+            pool.shutdownNow();
         }
     }
 }

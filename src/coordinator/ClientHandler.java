@@ -19,6 +19,8 @@ public class ClientHandler implements Runnable {
     private final Socket socket;
     private final WorkerRegistry registry;
     private final SearchSession session;
+    private final HeartbeatMonitor heartbeatMonitor;
+    private final Runnable onFinished;
 
     private final Object writeLock = new Object();
     private BufferedReader reader;
@@ -27,10 +29,13 @@ public class ClientHandler implements Runnable {
     private String workerId;
 
     public ClientHandler(Socket socket, WorkerRegistry registry,
-                         SearchSession session) {
+                         SearchSession session, HeartbeatMonitor heartbeatMonitor,
+                         Runnable onFinished) {
         this.socket = socket;
         this.registry = registry;
         this.session = session;
+        this.heartbeatMonitor = heartbeatMonitor;
+        this.onFinished = onFinished;
 
         try {
             reader = new BufferedReader(new InputStreamReader(
@@ -70,6 +75,7 @@ public class ClientHandler implements Runnable {
         } finally {
             if (workerId != null) {
                 registry.remove(workerId, this);
+                heartbeatMonitor.remove(workerId);
                 session.requeueWorker(workerId);
                 System.out.println("Worker disconnected: " + workerId);
             }
@@ -106,6 +112,7 @@ public class ClientHandler implements Runnable {
         }
 
         workerId = id;
+        heartbeatMonitor.recordHeartbeat(id);
         System.out.println("Worker registered: " + id + " (" + cores + " cores)");
 
         send(Protocol.REGISTERED);
@@ -138,7 +145,7 @@ public class ClientHandler implements Runnable {
 
         if (session.isComplete()) {
             System.out.println("SEARCH COMPLETED! Keyspace exhausted, no match.");
-            registry.broadcast(Protocol.ABORT);
+            onFinished.run();
             return;
         }
 
@@ -161,14 +168,25 @@ public class ClientHandler implements Runnable {
 
         if (session.tryFound(password)) {
             System.out.println("Password found by " + workerId + ": " + password);
-            registry.broadcastAbort();
+            onFinished.run();
         } else {
             send(Protocol.ABORT);
         }
     }
 
     private void handleHeartbeat(String[] parts) {
-        // Liveness tracking is WIP
+        if (workerId != null) {
+            heartbeatMonitor.recordHeartbeat(workerId);
+        }
+    }
+
+    /** Forces the connection closed; used when the monitor declares this worker dead. */
+    public void close() {
+        try {
+            socket.close();
+        } catch (IOException ignored) {
+            // best-effort close
+        }
     }
 
     private void assignNext() {

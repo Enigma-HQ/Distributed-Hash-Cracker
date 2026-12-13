@@ -17,6 +17,11 @@ public class WorkerRegistry {
         return workers.remove(workerId, handler);
     }
 
+    /** Removes and returns the handler for this worker, or null if absent. */
+    public ClientHandler remove(String workerId) {
+        return workers.remove(workerId);
+    }
+
     public void sendTo(String workerId, String message) {
         ClientHandler handler = workers.get(workerId);
         if (handler != null) {

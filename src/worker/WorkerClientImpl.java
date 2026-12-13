@@ -31,6 +31,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class WorkerClientImpl implements WorkerClient {
 
+    private static final long HEARTBEAT_INTERVAL_MS = 1_000L;
+
     private final SearchEngine engine;
     private final int cores;
 
@@ -38,6 +40,7 @@ public class WorkerClientImpl implements WorkerClient {
     private BufferedReader in;
     private PrintWriter out;
     private String workerId;
+    private HeartbeatSender heartbeatSender;
 
     // Set once a JOB message arrives; search() can't start without these.
     private volatile String targetHash;
@@ -74,6 +77,10 @@ public class WorkerClientImpl implements WorkerClient {
         // just started or is already underway server-side, so this same
         // connect() path covers both a fresh start and joining mid-run.
         out.println(Protocol.register(workerId, cores));
+
+        // Start heartbeats only after REGISTER so the coordinator has our ID.
+        heartbeatSender = new HeartbeatSender(out, workerId, HEARTBEAT_INTERVAL_MS);
+        heartbeatSender.start();
     }
 
     @Override
@@ -125,9 +132,10 @@ public class WorkerClientImpl implements WorkerClient {
                 dispatchChunk(start, end);
             }
             case Protocol.ABORT -> {
-                // Flip the flag; whatever search() is running notices on its
-                // next periodic check and returns promptly.
+                // Flip the flag so any in-progress search returns promptly,
+                // then leave the read loop so the process can exit cleanly.
                 abortFlag.set(true);
+                running = false;
                 System.out.println("[" + workerId + "] abort received — stopping");
             }
             default -> {
@@ -175,6 +183,9 @@ public class WorkerClientImpl implements WorkerClient {
 
     private void shutdown() {
         running = false;
+        if (heartbeatSender != null) {
+            heartbeatSender.stop();
+        }
         searchExecutor.shutdownNow();
         try {
             if (socket != null && !socket.isClosed()) {
