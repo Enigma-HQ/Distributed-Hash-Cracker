@@ -2,6 +2,7 @@ package coordinator;
 
 import common.Protocol;
 
+import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class WorkerRegistry {
@@ -41,5 +42,9 @@ public class WorkerRegistry {
 
     public int size() {
         return workers.size();
+    }
+
+    public Collection<ClientHandler> values() {
+        return workers.values();
     }
 }

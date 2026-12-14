@@ -51,6 +51,19 @@ public final class ProtocolParser {
                 require(parts, 1, "ABORT");
                 break;
 
+            case Protocol.INFO:
+                // Accept the old 4-token form (with a trailing host) so a
+                // stale gateway process doesn't break device IP reporting.
+                if (parts.length != 3 && parts.length != 4) {
+                    throw new IllegalArgumentException(
+                            "Expected: INFO <workerId> <ip>");
+                }
+                break;
+
+            case Protocol.STATUS:
+                require(parts, 1, "STATUS");
+                break;
+
             default:
                 throw new IllegalArgumentException(
                         "Unknown message type: " + parts[0]);

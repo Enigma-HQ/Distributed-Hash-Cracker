@@ -19,6 +19,8 @@ public final class Protocol {
     public static final String FOUND = "FOUND";
     public static final String ABORT = "ABORT";
     public static final String HEARTBEAT = "HEARTBEAT";
+    public static final String INFO = "INFO";
+    public static final String STATUS = "STATUS";
 
     private Protocol() {
     }

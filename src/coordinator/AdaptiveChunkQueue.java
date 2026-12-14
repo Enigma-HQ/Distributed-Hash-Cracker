@@ -341,6 +341,13 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         return recommendedChunkSize(workerId);
     }
 
+    /** Smoothed throughput estimate for this worker, in candidates per second. */
+    public synchronized double getWorkerThroughputCandidatesPerSecond(String workerId) {
+        validateWorkerId(workerId);
+        Double throughput = workerThroughput.get(workerId);
+        return throughput == null ? 0.0 : throughput * 1_000_000_000.0;
+    }
+
     private long recommendedChunkSize(String workerId) {
         Double throughput = workerThroughput.get(workerId);
 

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hash Cracker - Live Dashboard</title>
+    <style>
+        :root { color-scheme: dark; }
+        body {
+            margin: 0; padding: 16px; font-family: system-ui, sans-serif;
+            background: #0d1117; color: #e6edf3;
+        }
+        h1 { font-size: 1.2rem; margin: 0 0 4px; }
+        .muted { color: #8b949e; font-size: 0.85rem; }
+        a { color: #58a6ff; }
+        .cards {
+            display: grid; gap: 12px; margin: 16px 0;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+        .card {
+            background: #161b22; border: 1px solid #30363d;
+            border-radius: 10px; padding: 12px;
+        }
+        .card .label { color: #8b949e; font-size: 0.75rem; text-transform: uppercase; }
+        .card .value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+        .card .value.green { color: #3fb950; }
+        .progress {
+            height: 14px; background: #161b22; border: 1px solid #30363d;
+            border-radius: 8px; overflow: hidden; margin: 8px 0 16px;
+        }
+        .progress > div { height: 100%; width: 0; background: #2f81f7; transition: width 0.4s; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #21262d; }
+        th { color: #8b949e; font-weight: 600; }
+        tr:hover td { background: #161b22; }
+        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+        .healthy { background: #3fb950; }
+        .slow { background: #d29922; }
+        .dead { background: #f85149; }
+        #error { color: #f85149; font-weight: 600; min-height: 1.2em; margin-bottom: 8px; }
+        code { color: #a5d6ff; }
+    </style>
+</head>
+<body>
+    <h1>Live Dashboard</h1>
+    <div class="muted"><a href="index.html">← worker page</a> · polls <code>/api/status</code> every second</div>
+
+    <div id="error"></div>
+
+    <div class="cards">
+        <div class="card"><div class="label">Devices</div><div class="value" id="devices">0</div></div>
+        <div class="card"><div class="label">Aggregate throughput</div><div class="value green" id="agg">0 H/s</div></div>
+        <div class="card"><div class="label">Keyspace searched</div><div class="value" id="pct">0%</div></div>
+        <div class="card"><div class="label">Completed / Total</div><div class="value" id="done">0 / 0</div></div>
+        <div class="card"><div class="label">Password</div><div class="value green" id="found">—</div></div>
+    </div>
+
+    <div class="progress"><div id="bar"></div></div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Device</th><th>IP</th><th>Cores</th>
+                <th>Health</th><th>Current chunk</th><th>Throughput</th>
+            </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+    </table>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>

@@ -6,6 +6,7 @@ import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Entry point for the coordinator.
@@ -17,6 +18,11 @@ public class CoordinatorMain {
 
     private static final long DEFAULT_INITIAL_CHUNK_SIZE = 100_000L;
     private static final long HEARTBEAT_TIMEOUT_MS = 5_000L;
+
+    // After the search finishes, stay up to serve the final dashboard snapshot
+    // until no /api/status poll has arrived for this long.
+    private static final long STATUS_IDLE_TIMEOUT_MS =
+            Long.getLong("status.idle.timeout.ms", 30_000L);
 
     public static void main(String[] args) {
 
@@ -51,20 +57,45 @@ public class CoordinatorMain {
 
         ExecutorService pool = Executors.newCachedThreadPool();
         AtomicBoolean shuttingDown = new AtomicBoolean(false);
+        AtomicBoolean finished = new AtomicBoolean(false);
+        AtomicLong lastStatusNanos = new AtomicLong(System.nanoTime());
+
+        Runnable onStatus = () -> lastStatusNanos.set(System.nanoTime());
 
         try (ServerSocket serverSocket = new ServerSocket(port)) {
 
             // Called once when a match is found or the keyspace is exhausted:
-            // tell every worker to stop, then break the accept loop so the
-            // process can exit on its own.
+            // tell every worker to stop, then keep accepting STATUS requests
+            // until the dashboard goes quiet so the result can be displayed.
             Runnable onFinished = () -> {
-                if (shuttingDown.compareAndSet(false, true)) {
+                if (finished.compareAndSet(false, true)) {
                     registry.broadcastAbort();
-                    try {
-                        serverSocket.close();
-                    } catch (IOException ignored) {
-                        // best-effort close to unblock accept()
-                    }
+                    lastStatusNanos.set(System.nanoTime());
+                    System.out.println("Search finished. Dashboard stays live for "
+                            + (STATUS_IDLE_TIMEOUT_MS / 1000) + "s after the last status poll.");
+
+                    Thread watchdog = new Thread(() -> {
+                        while (true) {
+                            long idleMs = (System.nanoTime() - lastStatusNanos.get())
+                                    / 1_000_000L;
+                            if (idleMs >= STATUS_IDLE_TIMEOUT_MS) {
+                                break;
+                            }
+                            try {
+                                Thread.sleep(250L);
+                            } catch (InterruptedException e) {
+                                return;
+                            }
+                        }
+                        shuttingDown.set(true);
+                        try {
+                            serverSocket.close();
+                        } catch (IOException ignored) {
+                            // best-effort close to unblock accept()
+                        }
+                    }, "finish-watchdog");
+                    watchdog.setDaemon(true);
+                    watchdog.start();
                 }
             };
 
@@ -76,11 +107,9 @@ public class CoordinatorMain {
 
             while (true) {
                 Socket workerSocket = serverSocket.accept();
-                System.out.println("Worker connected: "
-                        + workerSocket.getRemoteSocketAddress());
                 pool.execute(new ClientHandler(
                         workerSocket, registry, session, heartbeatMonitor,
-                        onFinished));
+                        onFinished, onStatus));
             }
 
         } catch (IOException e) {

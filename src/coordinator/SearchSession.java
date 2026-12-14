@@ -88,4 +88,16 @@ public final class SearchSession {
     public long getCompletedCandidates() {
         return queue.getCompletedCandidates();
     }
+
+    public long getInFlightCandidates() {
+        return queue.getInFlightCandidates();
+    }
+
+    public ChunkRange getAssignment(String workerId) {
+        return queue.getAssignment(workerId);
+    }
+
+    public synchronized double getWorkerThroughput(String workerId) {
+        return queue.getWorkerThroughputCandidatesPerSecond(workerId);
+    }
 }
