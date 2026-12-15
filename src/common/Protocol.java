@@ -1,13 +1,10 @@
 package common;
 
-/**
- * Shared wire protocol between coordinator and workers.
+/*
+ * Shared message protocol between coordinator and workers.
  *
  * Worker -> Coordinator: REGISTER, DONE, FOUND, HEARTBEAT
  * Coordinator -> Worker: REGISTERED, JOB, CHUNK, ABORT
- *
- * All messages are single-line, whitespace-separated tokens. The charset is
- * required to be whitespace-free so it round-trips as one token.
  */
 public final class Protocol {
 

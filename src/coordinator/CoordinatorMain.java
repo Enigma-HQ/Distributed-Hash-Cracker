@@ -9,10 +9,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Entry point for the coordinator.
+ * Entry point
  *
  * Usage:
- *   java coordinator.CoordinatorMain <port> <targetHash> <charset> <length> [initialChunkSize]
+ * java coordinator.CoordinatorMain <port> <targetHash> <charset> <length>
+ * [initialChunkSize]
  */
 public class CoordinatorMain {
 
@@ -21,8 +22,7 @@ public class CoordinatorMain {
 
     // After the search finishes, stay up to serve the final dashboard snapshot
     // until no /api/status poll has arrived for this long.
-    private static final long STATUS_IDLE_TIMEOUT_MS =
-            Long.getLong("status.idle.timeout.ms", 30_000L);
+    private static final long STATUS_IDLE_TIMEOUT_MS = Long.getLong("status.idle.timeout.ms", 30_000L);
 
     public static void main(String[] args) {
 
@@ -64,9 +64,6 @@ public class CoordinatorMain {
 
         try (ServerSocket serverSocket = new ServerSocket(port)) {
 
-            // Called once when a match is found or the keyspace is exhausted:
-            // tell every worker to stop, then keep accepting STATUS requests
-            // until the dashboard goes quiet so the result can be displayed.
             Runnable onFinished = () -> {
                 if (finished.compareAndSet(false, true)) {
                     registry.broadcastAbort();
@@ -113,8 +110,6 @@ public class CoordinatorMain {
             }
 
         } catch (IOException e) {
-            // Closing the ServerSocket to end the loop raises an
-            // IOException; that is expected during normal shutdown.
             if (!shuttingDown.get()) {
                 e.printStackTrace();
             }

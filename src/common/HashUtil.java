@@ -14,7 +14,6 @@ public class HashUtil {
 
         char[] buf = new char[length];
 
-
         for (int pos = length - 1; pos >= 0; pos--) {
             int digit = (int) (index % base);
             buf[pos] = charset.charAt(digit);
@@ -37,7 +36,6 @@ public class HashUtil {
         return result;
     }
 
-
     public static String bytesToHex(byte[] bytes) {
         final char[] HEX = "0123456789abcdef".toCharArray();
         char[] out = new char[bytes.length * 2];
@@ -46,7 +44,7 @@ public class HashUtil {
 
             int v = bytes[i] & 0xFF;
 
-            out[i * 2]     = HEX[v >>> 4];
+            out[i * 2] = HEX[v >>> 4];
             out[i * 2 + 1] = HEX[v & 0x0F];
         }
 

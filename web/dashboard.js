@@ -12,6 +12,14 @@
         return Math.round(n) + " H/s";
     };
 
+    const fmtElapsed = (ms) => {
+        if (!ms || ms < 0) return "0.0 s";
+        const s = ms / 1000;
+        if (s < 60) return s.toFixed(1) + " s";
+        const m = Math.floor(s / 60);
+        return m + "m " + (s - m * 60).toFixed(1) + "s";
+    };
+
     const fmtPct = (p) => {
         if (p === 0) return "0%";
         if (p < 0.01) return p.toFixed(4) + "%";
@@ -37,6 +45,7 @@
         const pct = s.total > 0 ? (s.completed / s.total) * 100 : 0;
 
         $("devices").textContent = devices.length;
+        $("elapsed").textContent = fmtElapsed(s.elapsedMs) + (s.running ? "" : " ✓");
         $("agg").textContent = fmtRate(aggregate);
         $("pct").textContent = fmtPct(pct);
         $("done").textContent = (s.completed || 0).toLocaleString() + " / " + (s.total || 0).toLocaleString();

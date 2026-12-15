@@ -29,7 +29,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
     private final double smoothingFactor;
     private final LongSupplier clock;
 
-    
     private long nextUnissued;
 
     private long completedCandidates;
@@ -37,17 +36,12 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
 
     private final Deque<ChunkRange> retryQueue = new ArrayDeque<>();
 
-    private final Map<ChunkRange, Assignment> assignments =
-            new HashMap<>();
+    private final Map<ChunkRange, Assignment> assignments = new HashMap<>();
 
-    private final Map<String, ChunkRange> workerAssignments =
-            new HashMap<>();
+    private final Map<String, ChunkRange> workerAssignments = new HashMap<>();
 
-    
-    private final Map<String, Double> workerThroughput =
-            new HashMap<>();
+    private final Map<String, Double> workerThroughput = new HashMap<>();
 
-    
     public AdaptiveChunkQueue(long totalCandidates, long initialChunkSize) {
         this(
                 totalCandidates,
@@ -55,11 +49,9 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
                 1,
                 defaultMaximum(initialChunkSize),
                 1_000,
-                0.5
-        );
+                0.5);
     }
 
-    
     public AdaptiveChunkQueue(
             long totalCandidates,
             long initialChunkSize,
@@ -75,11 +67,9 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
                 maxChunkSize,
                 targetDurationMillis,
                 smoothingFactor,
-                System::nanoTime
-        );
+                System::nanoTime);
     }
 
-    
     AdaptiveChunkQueue(
             long totalCandidates,
             long initialChunkSize,
@@ -119,13 +109,11 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         this.initialChunkSize = initialChunkSize;
         this.minChunkSize = minChunkSize;
         this.maxChunkSize = maxChunkSize;
-        this.targetDurationNanos =
-                targetDurationMillis * 1_000_000L;
+        this.targetDurationNanos = targetDurationMillis * 1_000_000L;
         this.smoothingFactor = smoothingFactor;
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    
     public static long calculateKeyspaceSize(
             int charsetSize,
             int passwordLength) {
@@ -170,7 +158,7 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         ChunkRange range;
 
         if (!retryQueue.isEmpty()) {
-            
+
             range = retryQueue.removeFirst();
         } else {
             if (nextUnissued == totalCandidates) {
@@ -181,7 +169,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
             long size = Math.min(
                     recommendedChunkSize(workerId), remaining);
 
-            
             long end = nextUnissued + size;
             range = new ChunkRange(nextUnissued, end);
             nextUnissued = end;
@@ -200,7 +187,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         complete(new ChunkRange(start, end), null);
     }
 
-    
     public synchronized boolean markComplete(
             String workerId,
             long start,
@@ -225,21 +211,18 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
             return false;
         }
 
-        long elapsedNanos =
-                clock.getAsLong() - assignment.startedAtNanos;
+        long elapsedNanos = clock.getAsLong() - assignment.startedAtNanos;
 
-        
         elapsedNanos = Math.max(1L, elapsedNanos);
 
-        double sample =
-                (double) range.size() / (double) elapsedNanos;
+        double sample = (double) range.size() / (double) elapsedNanos;
 
         Double previous = workerThroughput.get(assignment.workerId);
 
         double updated = previous == null
                 ? sample
                 : smoothingFactor * sample
-                    + (1.0 - smoothingFactor) * previous;
+                        + (1.0 - smoothingFactor) * previous;
 
         workerThroughput.put(assignment.workerId, updated);
 
@@ -256,7 +239,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         requeueRange(new ChunkRange(start, end), null);
     }
 
-    
     public synchronized boolean requeue(
             String workerId,
             long start,
@@ -267,7 +249,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
                 new ChunkRange(start, end), workerId);
     }
 
-    
     public synchronized boolean requeueWorker(String workerId) {
         validateWorkerId(workerId);
 
@@ -304,7 +285,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         return workerAssignments.get(workerId);
     }
 
-   
     public synchronized boolean isComplete() {
         return completedCandidates == totalCandidates;
     }
@@ -321,7 +301,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         return inFlightCandidates;
     }
 
-    
     public synchronized long getUnassignedCandidates() {
         return totalCandidates
                 - completedCandidates
@@ -357,7 +336,6 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
 
         double estimate = throughput * targetDurationNanos;
 
-        
         if (estimate >= maxChunkSize) {
             return maxChunkSize;
         }
@@ -389,4 +367,3 @@ public final class AdaptiveChunkQueue implements ChunkQueue {
         }
     }
 }
-

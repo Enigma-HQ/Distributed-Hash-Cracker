@@ -3,7 +3,10 @@ package contracts;
 import common.ChunkRange;
 
 public interface ChunkQueue {
-    /** Returns the next unassigned range, marking it assigned, or null if keyspace exhausted. */
+    /**
+     * Returns the next unassigned range, marking it assigned, or null if keyspace
+     * exhausted.
+     */
     ChunkRange nextChunk(String workerId);
 
     /** Marks a previously assigned range as completed (no match found). */

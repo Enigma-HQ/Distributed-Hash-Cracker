@@ -7,8 +7,7 @@ public class HeartbeatSender {
     private final PrintWriter out;
     private final String workerId;
     private final long intervalMs;
-    private final ScheduledExecutorService scheduler =
-            Executors.newSingleThreadScheduledExecutor();
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
     public HeartbeatSender(PrintWriter out, String workerId, long intervalMs) {
         this.out = out;

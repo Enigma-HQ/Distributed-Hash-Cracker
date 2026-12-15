@@ -6,16 +6,13 @@ import engine.SearchEngineImpl;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-
 public class BenchmarkRunner {
 
     private static final String CHARSET = "abcdefghijklmnopqrstuvwxyz";
     private static final int LENGTH = 5; // 26^5 = 11,881,376 -- big enough to take real time
     private static final long RANGE_SIZE = 5_000_000; // how many candidates each benchmark run scans
 
-
-    private static final String UNMATCHABLE_HASH =
-            "0000000000000000000000000000000000000000000000000000000000000000";
+    private static final String UNMATCHABLE_HASH = "0000000000000000000000000000000000000000000000000000000000000000";
 
     private static final int RUNS_PER_CONFIG = 3; // repeat a few times to smooth out noise
 
@@ -28,7 +25,6 @@ public class BenchmarkRunner {
         System.out.println("Range size: " + RANGE_SIZE + " candidates (exhaustion case -- no match)");
         System.out.println("Available cores on this machine: " + availableCores);
         System.out.println();
-
 
         System.out.println("Warming up JIT...");
         engine.search(0, RANGE_SIZE, 1, UNMATCHABLE_HASH, CHARSET, LENGTH, new AtomicBoolean(false));

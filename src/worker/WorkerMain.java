@@ -6,7 +6,7 @@ import engine.SearchEngineImpl;
  * Entry point for a worker process.
  *
  * Usage:
- *   java worker.WorkerMain <coordinatorIp> <port> <workerId> <cores>
+ * java worker.WorkerMain <coordinatorIp> <port> <workerId> <cores>
  *
  * Swap StubSearchEngine for Person 1's real engine.SearchEngineImpl once
  * it's ready — nothing else in this file changes.

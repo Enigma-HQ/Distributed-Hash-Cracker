@@ -18,18 +18,16 @@ import java.util.function.BooleanSupplier;
 
 public class SearchEngineImpl implements SearchEngine {
 
-
     private static final long ABORT_CHECK_INTERVAL = 100_000;
 
     @Override
     public Optional<String> search(long start, long end, int numThreads,
-                                   String targetHash, String charset, int length,
-                                   AtomicBoolean abortFlag) {
+            String targetHash, String charset, int length,
+            AtomicBoolean abortFlag) {
         if (numThreads <= 1) {
 
             return searchSequential(start, end, targetHash, charset, length, abortFlag::get);
         }
-
 
         AtomicBoolean foundOrAborted = new AtomicBoolean(false);
 
@@ -52,8 +50,7 @@ public class SearchEngineImpl implements SearchEngine {
 
                 Callable<Optional<String>> task = () -> {
 
-                    BooleanSupplier combinedFlag =
-                            () -> abortFlag.get() || foundOrAborted.get();
+                    BooleanSupplier combinedFlag = () -> abortFlag.get() || foundOrAborted.get();
 
                     Optional<String> result = searchSequential(
                             fStart, fEnd, targetHash, charset, length, combinedFlag);
@@ -89,10 +86,9 @@ public class SearchEngineImpl implements SearchEngine {
         }
     }
 
-
     static Optional<String> searchSequential(long start, long end,
-                                             String targetHash, String charset,
-                                             int length, BooleanSupplier abortFlag) {
+            String targetHash, String charset,
+            int length, BooleanSupplier abortFlag) {
 
         MessageDigest digest;
         try {
@@ -101,7 +97,6 @@ public class SearchEngineImpl implements SearchEngine {
 
             throw new IllegalStateException("SHA-256 not available", e);
         }
-
 
         long sinceLastCheck = ABORT_CHECK_INTERVAL;
 
@@ -116,7 +111,6 @@ public class SearchEngineImpl implements SearchEngine {
 
             String candidate = HashUtil.indexToString(index, charset, length);
 
-
             byte[] hashBytes = digest.digest(candidate.getBytes(StandardCharsets.UTF_8));
             String hashHex = HashUtil.bytesToHex(hashBytes);
 
@@ -124,7 +118,6 @@ public class SearchEngineImpl implements SearchEngine {
                 return Optional.of(candidate);
             }
         }
-
 
         return Optional.empty();
     }

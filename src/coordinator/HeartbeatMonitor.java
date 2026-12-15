@@ -20,8 +20,7 @@ public interface HeartbeatMonitor {
     class Impl implements HeartbeatMonitor {
         // workerId -> System.nanoTime() of the last heartbeat
         private final ConcurrentHashMap<String, Long> lastSeen = new ConcurrentHashMap<>();
-        private final ScheduledExecutorService scheduler =
-                Executors.newSingleThreadScheduledExecutor();
+        private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
 
         @Override
         public void recordHeartbeat(String workerId) {
@@ -41,7 +40,8 @@ public interface HeartbeatMonitor {
             for (Map.Entry<String, Long> entry : lastSeen.entrySet()) {
                 String id = entry.getKey();
                 Long seen = entry.getValue();
-                if (System.nanoTime() - seen <= timeoutNanos) continue;
+                if (System.nanoTime() - seen <= timeoutNanos)
+                    continue;
 
                 // Removes only if no new heartbeat arrived meanwhile,
                 // so each death is reported once.
@@ -49,7 +49,6 @@ public interface HeartbeatMonitor {
                     try {
                         onWorkerTimeout.accept(id);
                     } catch (RuntimeException e) {
-                        // An uncaught exception would silently cancel all future checks.
                         System.err.println("Timeout callback failed for " + id + ": " + e);
                     }
                 }

@@ -7,8 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class WorkerRegistry {
 
-    private final ConcurrentHashMap<String, ClientHandler> workers =
-            new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, ClientHandler> workers = new ConcurrentHashMap<>();
 
     public boolean register(String workerId, ClientHandler handler) {
         return workers.putIfAbsent(workerId, handler) == null;

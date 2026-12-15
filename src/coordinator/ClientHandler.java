@@ -35,8 +35,8 @@ public class ClientHandler implements Runnable {
     private volatile long lastHeartbeatNanos;
 
     public ClientHandler(Socket socket, WorkerRegistry registry,
-                         SearchSession session, HeartbeatMonitor heartbeatMonitor,
-                         Runnable onFinished, Runnable onStatus) {
+            SearchSession session, HeartbeatMonitor heartbeatMonitor,
+            Runnable onFinished, Runnable onStatus) {
         this.socket = socket;
         this.registry = registry;
         this.session = session;
@@ -77,7 +77,7 @@ public class ClientHandler implements Runnable {
                         case Protocol.INFO -> handleInfo(parts);
                         case Protocol.STATUS -> handleStatus(parts);
                         default ->
-                                System.out.println("Unknown message: " + parts[0]);
+                            System.out.println("Unknown message: " + parts[0]);
                     }
                 } catch (IllegalArgumentException e) {
                     System.out.println("INVALID MESSAGE: " + e.getMessage());
@@ -196,14 +196,14 @@ public class ClientHandler implements Runnable {
         }
     }
 
-    /** INFO <workerId> <ip> — sent by the gateway to report the real device IP. */
+    // INFO <workerId> <ip>
     private void handleInfo(String[] parts) {
         if (workerId != null && workerId.equals(parts[1])) {
             deviceIp = parts[2];
         }
     }
 
-    /** STATUS — replies with a single-line JSON snapshot of the whole session. */
+    // STATUS replies with a single-line JSON snapshot of the whole session.
     private void handleStatus(String[] parts) {
         onStatus.run();
         send(buildStatusJson());
@@ -224,7 +224,9 @@ public class ClientHandler implements Runnable {
             appendString(sb, found);
         }
 
-        sb.append(",\"devices\":[");
+        sb.append(",\"elapsedMs\":").append(session.getElapsedMillis())
+                .append(",\"running\":").append(session.isRunning())
+                .append(",\"devices\":[");
         boolean first = true;
         for (ClientHandler handler : registry.values()) {
             if (!first) {
@@ -278,12 +280,11 @@ public class ClientHandler implements Runnable {
         sb.append('"');
     }
 
-    /** Forces the connection closed; used when the monitor declares this worker dead. */
+    // closes the connection ,used when the monitor declares this worker dead.
     public void close() {
         try {
             socket.close();
         } catch (IOException ignored) {
-            // best-effort close
         }
     }
 
