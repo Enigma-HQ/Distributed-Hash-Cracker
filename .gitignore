@@ -3,3 +3,4 @@
 /out/
 /bench/*
 __pycache__/
+!Performance_and_Architecture_Report.pdf
